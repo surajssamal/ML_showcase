@@ -1,5 +1,29 @@
 [
   {
+    "id": "some-project-3c1e4f",
+    "title": "some project",
+    "tagline": "",
+    "description": "its just a project",
+    "videoUrl": "uploads/videos/1796229049864-neural-fps-transformer.mp4",
+    "huggingfaceUrl": "https://huggingface.co/spaces",
+    "huggingfaceType": "Model",
+    "info": {
+      "category": "NLP & LLMs",
+      "architecture": "ppo",
+      "framework": "pytorch + gymnasium",
+      "license": "apache-2.0",
+      "metrics": "90% on game bench",
+      "status": "Template",
+      "updated": "2026-12-02"
+    },
+    "tags": [
+      "game"
+    ],
+    "highlights": [],
+    "createdAt": "2026-12-02T16:32:22.633Z",
+    "updatedAt": "2026-12-02T16:32:22.633Z"
+  },
+  {
     "id": "template-vision-project",
     "title": "Sample Project 1 — Replace With Your Project",
     "tagline": "Template showcase card: sign in as Admin to upload your demo video, edit metadata, and link your Hugging Face Space or Model.",
