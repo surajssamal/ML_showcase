@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Project Showcase — Video Demos &amp; Hugging Face Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div>
+          <h1 class="brand-title">Machine learning Project</h1>
+          <p class="brand-subtitle">Video Demos &amp Technical Specs </p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="search-box" aria-label="Search projects">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search projects, models, tags..." autocomplete="off" />
+        </label>
+
+        <div id="adminControls" class="admin-controls">
+          <button id="openLoginBtn" class="btn btn-secondary" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            Admin Login
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="defaultPasswordBanner" class="notice-banner hidden">
+    <div class="container notice-banner-inner">
+      <span>
+        <strong>Security notice:</strong> You are signed in with the default admin password. Update it before sharing this server.
+      </span>
+      <button id="bannerChangePassBtn" class="btn btn-sm btn-warning" type="button">Change Password</button>
+    </div>
+  </div>
+
+  <main class="container main-content">
+    <section class="filter-bar" aria-label="Filter projects by category">
+      <div id="categoryFilters" class="category-pills"></div>
+      <div id="projectCount" class="project-count"></div>
+    </section>
+
+    <!-- YouTube-Style Brutalist Video Tiles Grid -->
+    <section class="gallery-section" aria-label="All Showcase Projects">
+      <div class="section-header">
+        <h2>PROJECT VIDEOS</h2>
+        <p class="section-hint">Click any tile's Hugging Face button under the video or open full project specs.</p>
+      </div>
+      <div id="projectGrid" class="project-grid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">🎬</div>
+        <h3>No matching projects yet</h3>
+        <p id="emptyStateMessage">Sign in as Admin to upload your first project video and Hugging Face link.</p>
+        <div class="empty-actions">
+          <button id="emptyActionBtn" class="btn btn-primary" type="button">Admin Login to Upload</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Project Full Details & Watch Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal modal-xl">
+      <div class="modal-header">
+        <h2 id="detailModalTitle">Project Details</h2>
+        <button class="icon-btn" data-close-modal="detailModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="detailModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="loginModalTitle">Admin Authentication</h2>
+        <button class="icon-btn" data-close-modal="loginModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="loginForm" class="modal-body">
+        <p class="modal-desc">Sign in as Admin to upload project videos, attach local files, and edit project metadata.</p>
+        <div class="field">
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" name="username" type="text" required autocomplete="username" placeholder="admin" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" name="password" type="password" required autocomplete="current-password" placeholder="Enter admin password" />
+        </div>
+        <div id="loginError" class="form-error hidden"></div>
+        <p class="helper-note">First-time setup defaults to <code>admin</code> / <code>admin123</code> unless set via <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code>.</p>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close-modal="loginModal" type="button">Cancel</button>
+          <button id="loginSubmitBtn" class="btn btn-primary" type="submit">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change Admin Password Modal -->
+  <div id="passwordModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="passwordModalTitle">Change Admin Password</h2>
+        <button class="icon-btn" data-close-modal="passwordModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="passwordForm" class="modal-body">
+        <div class="field">
+          <label for="currentPasswordInput">Current Password</label>
+          <input id="currentPasswordInput" type="password" required autocomplete="current-password" />
+        </div>
+        <div class="field">
+          <label for="newPasswordInput">New Password (min 6 chars)</label>
+          <input id="newPasswordInput" type="password" minlength="6" required autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label for="confirmPasswordInput">Confirm New Password</label>
+          <input id="confirmPasswordInput" type="password" minlength="6" required autocomplete="new-password" />
+        </div>
+        <div id="passwordError" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close-modal="passwordModal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Project & Upload Video Modal (Admin Only) -->
+  <div id="projectModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="projectModalTitle">Add Project &amp; Video</h2>
+        <button class="icon-btn" data-close-modal="projectModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="projectForm" class="modal-body">
+        <input id="projectIdInput" type="hidden" />
+
+        <div class="form-section">
+          <div class="form-section-title">1. Project Video</div>
+          <div class="video-source-tabs" role="tablist">
+            <button type="button" class="source-tab active" data-video-tab="upload">Upload Video File</button>
+            <button type="button" class="source-tab" data-video-tab="local">Pick Local File (assets/videos)</button>
+            <button type="button" class="source-tab" data-video-tab="url">Video URL / Path</button>
+          </div>
+
+          <div id="videoTabUpload" class="video-tab-panel">
+            <label id="dropZone" class="drop-zone" for="videoFileInput">
+              <input id="videoFileInput" type="file" accept=".mp4,.webm,.mov,.m4v,.ogg,video/*" hidden />
+              <div class="drop-zone-icon">⬆</div>
+              <div class="drop-zone-text">
+                <strong>Click to choose a video</strong> or drag and drop here
+              </div>
+              <div class="drop-zone-sub">MP4, WebM, MOV, M4V, OGG (saved to server uploads/videos/)</div>
+            </label>
+            <div id="uploadProgressWrap" class="upload-progress hidden">
+              <div class="upload-progress-top">
+                <span id="uploadFileName">Uploading...</span>
+                <span id="uploadPercent">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="uploadProgressBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="videoTabLocal" class="video-tab-panel hidden">
+            <div class="local-picker-row">
+              <select id="localVideoSelect">
+                <option value="">-- Select a video from assets/videos or uploads --</option>
+              </select>
+              <button id="refreshLocalVideosBtn" class="btn btn-secondary" type="button">Refresh List</button>
+            </div>
+            <p class="helper-note">Drop video files directly into <code>assets/videos/</code> on disk and click Refresh List.</p>
+          </div>
+
+          <div id="videoTabUrl" class="video-tab-panel hidden">
+            <div class="field">
+              <label for="videoUrlInput">Video URL or Relative Path</label>
+              <input id="videoUrlInput" type="text" placeholder="/assets/videos/my-demo.mp4 or https://..." />
+            </div>
+          </div>
+
+          <div id="modalVideoPreviewWrap" class="modal-video-preview hidden">
+            <div class="preview-header">
+              <span>Attached Video: <code id="attachedVideoLabel"></code></span>
+              <button id="clearVideoBtn" class="btn btn-xs btn-ghost" type="button">Remove Video</button>
+            </div>
+            <video id="modalVideoPreview" controls playsinline preload="metadata"></video>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">2. Hugging Face Link (Displayed Under Video)</div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="hfUrlInput">Hugging Face URL</label>
+              <input id="hfUrlInput" type="url" placeholder="https://huggingface.co/spaces/username/project" />
+            </div>
+            <div class="field">
+              <label for="hfTypeInput">Hugging Face Resource Type</label>
+              <select id="hfTypeInput">
+                <option value="Space">Space</option>
+                <option value="Model">Model</option>
+                <option value="Dataset">Dataset</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">3. Project Description &amp; Information</div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="titleInput">Project Title *</label>
+              <input id="titleInput" type="text" required placeholder="e.g. VisionTrack-V2" />
+            </div>
+            <div class="field">
+              <label for="categoryInput">Category</label>
+              <input id="categoryInput" type="text" list="categorySuggestions" placeholder="e.g. Computer Vision" />
+              <datalist id="categorySuggestions">
+                <option value="Computer Vision"></option>
+                <option value="NLP & LLMs"></option>
+                <option value="Audio & Speech"></option>
+                <option value="Reinforcement learning"></option>
+                <option value="Multimodal"></option>
+                <option value="Robotics"></option>
+                <option value="Generative AI"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="taglineInput">Short Tagline</label>
+            <input id="taglineInput" type="text" placeholder="One-line summary of what this project does" />
+          </div>
+
+          <div class="field">
+            <label for="descriptionInput">Full Description *</label>
+            <textarea id="descriptionInput" rows="4" required placeholder="Explain the problem, architecture, and how your project works..."></textarea>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="architectureInput">Model / Architecture</label>
+              <input id="architectureInput" type="text" placeholder="e.g. ViT-Large / Llama-3-8B" />
+            </div>
+            <div class="field">
+              <label for="frameworkInput">Framework / Stack</label>
+              <input id="frameworkInput" type="text" placeholder="e.g. PyTorch, Gradio" />
+            </div>
+            <div class="field">
+              <label for="licenseInput">License</label>
+              <input id="licenseInput" type="text" placeholder="e.g. Apache-2.0 / MIT" />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="metricsInput">Key Metrics / Benchmarks</label>
+              <input id="metricsInput" type="text" placeholder="e.g. 62 FPS, 94.5% mAP" />
+            </div>
+            <div class="field">
+              <label for="statusInput">Status</label>
+              <select id="statusInput">
+                <option value="Live">Live</option>
+                <option value="Beta">Beta</option>
+                <option value="Research">Research</option>
+                <option value="Archived">Archived</option>
+                <option value="Template">Template</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="tagsInput">Tags (comma-separated)</label>
+              <input id="tagsInput" type="text" placeholder="Vision, PyTorch, Real-Time, Gradio" />
+            </div>
+            <div class="field">
+              <label for="highlightsInput">Key Highlights (one per line)</label>
+              <textarea id="highlightsInput" rows="3" placeholder="Zero-shot inference&#10;Runs on single consumer GPU"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div id="projectFormError" class="form-error hidden"></div>
+
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close-modal="projectModal" type="button">Cancel</button>
+          <button id="saveProjectBtn" class="btn btn-primary" type="submit">Save Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "username": "admin",
+  "salt": "42a8205f32f7a46ad3910b81e217f1fe",
+  "passwordHash": "e8a0e8253f634c1124fbcc8f8785476f680682fc68ac79cb57f3a5da09cc2dc0ce887005f8dc18b689c6a40cd2bba044ee464cfcbd53f21a226426fafee70e77",
+  "sessionSecret": "12f444a5210a355a8b866000d794d8899df56e51de9b1fbc165142cacc95d763",
+  "usingDefaultPassword": false,
+  "updatedAt": "2026-12-02T11:55:04.705Z"
+}

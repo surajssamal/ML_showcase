@@ -1,0 +1,33 @@
+[
+  {
+    "id": "template-vision-project",
+    "title": "Sample Project 1 — Replace With Your Project",
+    "tagline": "Template showcase card: sign in as Admin to upload your demo video, edit metadata, and link your Hugging Face Space or Model.",
+    "description": "This is a template project entry so you can immediately preview how project videos, descriptions, technical metadata, and Hugging Face links are displayed.\n\nLog in with Admin credentials to upload a local video file (.mp4, .webm, .mov), pick a video placed inside assets/videos/, or attach a video URL. You can also edit or delete this template anytime.",
+    "videoUrl": "/uploads/videos/1796176348894-voxel-world-diffusion.mp4",
+    "huggingfaceUrl": "https://huggingface.co/spaces",
+    "huggingfaceType": "Space",
+    "info": {
+      "category": "Reinforcement learning",
+      "architecture": "Vision Transformer / Custom Pipeline",
+      "framework": "PyTorch + Gradio",
+      "license": "Apache-2.0",
+      "metrics": "Add benchmark metrics (e.g., 60 FPS / 94.2% mAP)",
+      "status": "Template",
+      "updated": "2026-12-02"
+    },
+    "tags": [
+      "Template",
+      "Vision",
+      "Gradio",
+      "Demo"
+    ],
+    "highlights": [
+      "Directly beneath the video player is the dedicated Hugging Face link button",
+      "Full technical specs and multi-paragraph project description",
+      "Supports uploaded videos, local assets/videos files, or external video URLs"
+    ],
+    "createdAt": "2026-12-02T00:00:00.000Z",
+    "updatedAt": "2026-12-02T12:02:54.879Z"
+  }
+]
