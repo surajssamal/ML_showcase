@@ -3,6 +3,7 @@ const state = {
   selectedCategory: "All",
   searchQuery: "",
   admin: null,
+  staticMode: false,
   currentVideoUrl: "",
   activeVideoTab: "upload",
   pendingAdminAction: null,
@@ -83,11 +84,13 @@ function escapeHtml(value) {
 
 function sanitizeHref(url, { allowRelative = false } = {}) {
   const raw = String(url || "").trim();
-  if (!raw) return "";
-  if (allowRelative && raw.startsWith("/") && !raw.startsWith("//")) return raw;
+  if (!raw || raw.startsWith("//")) return "";
+  if (allowRelative && raw.startsWith("/")) {
+    return new URL("./" + raw.replace(/^\/+/, ""), document.baseURI).href;
+  }
   try {
-    const parsed = new URL(raw, window.location.origin);
-    if (!allowRelative && parsed.origin === window.location.origin && !raw.startsWith("http")) {
+    const parsed = new URL(raw, document.baseURI);
+    if (!allowRelative && !/^https?:/i.test(raw)) {
       return "";
     }
     return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
@@ -136,25 +139,60 @@ async function apiJson(url, options = {}) {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
   });
-  const data = await res.json().catch(() => ({}));
+  const contentType = res.headers.get("content-type") || "";
   if (!res.ok) {
+    const data = contentType.includes("application/json")
+      ? await res.json().catch(() => ({}))
+      : {};
     const err = new Error(data.error || `Request failed (${res.status})`);
     err.status = res.status;
     throw err;
   }
-  return data;
+  if (!contentType.includes("application/json")) {
+    throw new Error("Expected JSON response");
+  }
+  return res.json();
 }
 
 async function refreshAuth() {
-  const data = await apiJson("/api/auth/me");
+  const data = await apiJson("./api/auth/me");
   state.admin = data.authenticated ? data.admin : null;
   renderAdminControls();
 }
 
 async function loadProjects() {
-  const data = await apiJson("/api/projects");
+  if (state.staticMode) {
+    const res = await fetch("./data/projects.json");
+    if (!res.ok) throw new Error(`Failed to load projects.json (${res.status})`);
+    const data = await res.json();
+    state.projects = Array.isArray(data) ? data : Array.isArray(data.projects) ? data.projects : [];
+    renderAll();
+    return;
+  }
+  const data = await apiJson("./api/projects");
   state.projects = Array.isArray(data.projects) ? data.projects : [];
   renderAll();
+}
+
+async function loadInitialData() {
+  try {
+    const [authData, projectsData] = await Promise.all([
+      apiJson("./api/auth/me"),
+      apiJson("./api/projects"),
+    ]);
+    state.staticMode = false;
+    state.admin = authData.authenticated ? authData.admin : null;
+    state.projects = Array.isArray(projectsData.projects) ? projectsData.projects : [];
+    renderAdminControls();
+    renderAll();
+  } catch (apiErr) {
+    state.staticMode = true;
+    state.admin = null;
+    renderAdminControls();
+    await loadProjects().catch(() => {
+      throw apiErr;
+    });
+  }
 }
 
 function getFilteredProjects() {
@@ -183,6 +221,11 @@ function getFilteredProjects() {
 }
 
 function renderAdminControls() {
+  if (state.staticMode) {
+    el.adminControls.innerHTML = "";
+    el.defaultPasswordBanner.classList.add("hidden");
+    return;
+  }
   if (state.admin) {
     el.adminControls.innerHTML = `
       <span class="admin-badge" title="Authenticated Admin Session">● Admin: ${escapeHtml(state.admin.username)}</span>
@@ -241,6 +284,17 @@ function renderCategoryFilters(filteredCount) {
 function renderVideoStageMarkup(project, isSpotlight = false) {
   const safeVideo = sanitizeHref(project.videoUrl, { allowRelative: true });
   if (!safeVideo) {
+    if (state.staticMode) {
+      return `
+      <div class="video-stage">
+        <div class="video-placeholder">
+          <div class="video-placeholder-icon">🎞️</div>
+          <div class="video-placeholder-title">No video attached</div>
+          <div class="video-placeholder-sub">No demo video is configured for this project yet.</div>
+        </div>
+      </div>
+    `;
+    }
     const actionButton = state.admin
       ? `<button class="btn btn-sm btn-primary" type="button" data-action="edit" data-id="${escapeHtml(project.id)}">Upload / Attach Video</button>`
       : `<button class="btn btn-sm btn-secondary" type="button" data-action="login-for-edit" data-id="${escapeHtml(project.id)}">Admin Login to Upload Video</button>`;
@@ -405,12 +459,18 @@ function renderGallery(filteredProjects) {
     if (state.projects.length > 0) {
       el.emptyStateMessage.textContent = "No projects match your search or category filter.";
       el.emptyActionBtn.textContent = "Reset Filters";
+      el.emptyActionBtn.classList.remove("hidden");
+    } else if (state.staticMode) {
+      el.emptyStateMessage.textContent = "No showcase projects published yet.";
+      el.emptyActionBtn.classList.add("hidden");
     } else if (state.admin) {
       el.emptyStateMessage.textContent = "You are logged in as Admin. Upload your first project video now.";
       el.emptyActionBtn.textContent = "+ Upload / Add Project";
+      el.emptyActionBtn.classList.remove("hidden");
     } else {
       el.emptyStateMessage.textContent = "Sign in as Admin to upload your first project video and Hugging Face link.";
       el.emptyActionBtn.textContent = "Admin Login to Upload";
+      el.emptyActionBtn.classList.remove("hidden");
     }
     return;
   }
@@ -571,7 +631,7 @@ async function handleLoginSubmit(e) {
   e.preventDefault();
   el.loginError.classList.add("hidden");
   try {
-    const data = await apiJson("/api/auth/login", {
+    const data = await apiJson("./api/auth/login", {
       method: "POST",
       body: JSON.stringify({
         username: el.loginUsername.value,
@@ -596,7 +656,7 @@ async function handleLoginSubmit(e) {
 }
 
 async function handleLogout() {
-  await apiJson("/api/auth/logout", { method: "POST" });
+  await apiJson("./api/auth/logout", { method: "POST" });
   state.admin = null;
   renderAdminControls();
   renderAll();
@@ -618,7 +678,7 @@ async function handlePasswordSubmit(e) {
     return;
   }
   try {
-    await apiJson("/api/auth/change-password", {
+    await apiJson("./api/auth/change-password", {
       method: "POST",
       body: JSON.stringify({
         currentPassword: el.currentPasswordInput.value,
@@ -664,7 +724,7 @@ function setAttachedVideo(url) {
 async function refreshLocalVideos() {
   if (!state.admin) return;
   try {
-    const data = await apiJson("/api/local-videos");
+    const data = await apiJson("./api/local-videos");
     const videos = data.videos || [];
     el.localVideoSelect.innerHTML =
       `<option value="">-- Select a video from assets/videos or uploads (${videos.length} found) --</option>` +
@@ -742,7 +802,7 @@ function uploadVideoFile(file) {
   el.saveProjectBtn.disabled = true;
 
   const xhr = new XMLHttpRequest();
-  xhr.open("POST", "/api/videos");
+  xhr.open("POST", "./api/videos");
   xhr.setRequestHeader("x-file-name", encodeURIComponent(file.name));
 
   xhr.upload.addEventListener("progress", (evt) => {
@@ -824,13 +884,13 @@ async function handleProjectSubmit(e) {
   try {
     let result;
     if (projectId) {
-      result = await apiJson(`/api/projects/${encodeURIComponent(projectId)}`, {
+      result = await apiJson(`./api/projects/${encodeURIComponent(projectId)}`, {
         method: "PUT",
         body: JSON.stringify(payload),
       });
       showToast("Project updated.");
     } else {
-      result = await apiJson("/api/projects", {
+      result = await apiJson("./api/projects", {
         method: "POST",
         body: JSON.stringify(payload),
       });
@@ -853,7 +913,7 @@ async function handleDeleteProject(projectId) {
   if (!window.confirm(`Delete "${project.title}" from the showcase?`)) return;
 
   try {
-    await apiJson(`/api/projects/${encodeURIComponent(projectId)}`, { method: "DELETE" });
+    await apiJson(`./api/projects/${encodeURIComponent(projectId)}`, { method: "DELETE" });
     showToast("Project deleted.");
     await loadProjects();
   } catch (err) {
@@ -954,7 +1014,7 @@ function init() {
     setAttachedVideo("");
   });
 
-  Promise.all([refreshAuth(), loadProjects()]).catch((err) => {
+  loadInitialData().catch((err) => {
     console.error(err);
     showToast("Failed to load showcase data.");
   });

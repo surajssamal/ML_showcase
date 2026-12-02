@@ -45,7 +45,7 @@ body::before {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: url("/wallpaper.jpg") center center / cover no-repeat fixed;
+  background: url("./wallpaper.jpg") center center / cover no-repeat fixed;
   opacity: 0.42;
   pointer-events: none;
 }

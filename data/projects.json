@@ -4,7 +4,7 @@
     "title": "Sample Project 1 — Replace With Your Project",
     "tagline": "Template showcase card: sign in as Admin to upload your demo video, edit metadata, and link your Hugging Face Space or Model.",
     "description": "This is a template project entry so you can immediately preview how project videos, descriptions, technical metadata, and Hugging Face links are displayed.\n\nLog in with Admin credentials to upload a local video file (.mp4, .webm, .mov), pick a video placed inside assets/videos/, or attach a video URL. You can also edit or delete this template anytime.",
-    "videoUrl": "/uploads/videos/1796176348894-voxel-world-diffusion.mp4",
+    "videoUrl": "uploads/videos/1796176348894-voxel-world-diffusion.mp4",
     "huggingfaceUrl": "https://huggingface.co/spaces",
     "huggingfaceType": "Space",
     "info": {

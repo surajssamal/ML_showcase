@@ -3,19 +3,19 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 80;
 const HOST = process.env.HOST || "0.0.0.0";
 const MAX_VIDEO_MB = Number(process.env.MAX_VIDEO_MB) || 500;
 const MAX_VIDEO_BYTES = MAX_VIDEO_MB * 1024 * 1024;
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 const ROOT_DIR = __dirname;
-const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const DATA_DIR = path.join(ROOT_DIR, "data");
 const PROJECTS_FILE = path.join(DATA_DIR, "projects.json");
 const ADMIN_FILE = path.join(DATA_DIR, "admin.json");
 const ASSETS_VIDEOS_DIR = path.join(ROOT_DIR, "assets", "videos");
 const UPLOADS_VIDEOS_DIR = path.join(ROOT_DIR, "uploads", "videos");
+const STATIC_ROOT_FILES = new Set(["/index.html", "/styles.css", "/app.js", "/wallpaper.jpg"]);
 
 const ALLOWED_VIDEO_EXTS = new Set([".mp4", ".webm", ".mov", ".m4v", ".ogg"]);
 const MIME_TYPES = {
@@ -39,7 +39,7 @@ const MIME_TYPES = {
 const loginAttempts = new Map();
 
 function ensureDirectories() {
-  for (const dir of [DATA_DIR, PUBLIC_DIR, ASSETS_VIDEOS_DIR, UPLOADS_VIDEOS_DIR]) {
+  for (const dir of [DATA_DIR, ASSETS_VIDEOS_DIR, UPLOADS_VIDEOS_DIR]) {
     fs.mkdirSync(dir, { recursive: true });
   }
   if (!fs.existsSync(PROJECTS_FILE)) {
@@ -197,7 +197,10 @@ function isSafeUrl(value, { allowEmpty = true, allowRelative = true } = {}) {
   if (!value) return allowEmpty;
   const trimmed = String(value).trim();
   if (!trimmed) return allowEmpty;
-  if (allowRelative && trimmed.startsWith("/")) return !trimmed.startsWith("//");
+  if (trimmed.startsWith("//")) return false;
+  if (allowRelative && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    return !/(^|[\\/])\.\.([\\/]|$)/.test(trimmed);
+  }
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === "https:" || parsed.protocol === "http:";
@@ -429,7 +432,7 @@ function handleVideoUpload(req, res) {
       }
       sendJson(res, 201, {
         fileName: finalName,
-        videoUrl: `/uploads/videos/${encodeURIComponent(finalName)}`,
+        videoUrl: `uploads/videos/${encodeURIComponent(finalName)}`,
         sizeBytes: received,
       });
     });
@@ -603,10 +606,13 @@ async function handleApi(req, res, pathname) {
     writeProjects(remaining);
 
     // Clean up uploaded video file if no other project references it
-    if (target.videoUrl && target.videoUrl.startsWith("/uploads/videos/")) {
-      const stillReferenced = remaining.some((p) => p.videoUrl === target.videoUrl);
+    const normalizedVideo = String(target.videoUrl || "").replace(/^\/+/, "");
+    if (normalizedVideo.startsWith("uploads/videos/")) {
+      const stillReferenced = remaining.some(
+        (p) => String(p.videoUrl || "").replace(/^\/+/, "") === normalizedVideo
+      );
       if (!stillReferenced) {
-        const rel = target.videoUrl.slice("/uploads/videos/".length);
+        const rel = normalizedVideo.slice("uploads/videos/".length);
         const filePath = safeResolve(UPLOADS_VIDEOS_DIR, rel);
         if (filePath) fs.unlink(filePath, () => {});
       }
@@ -623,8 +629,8 @@ async function handleApi(req, res, pathname) {
 
   if (req.method === "GET" && pathname === "/api/local-videos") {
     if (!requireAdmin(req, res)) return;
-    const assets = listVideoFiles(ASSETS_VIDEOS_DIR, "/assets/videos");
-    const uploads = listVideoFiles(UPLOADS_VIDEOS_DIR, "/uploads/videos");
+    const assets = listVideoFiles(ASSETS_VIDEOS_DIR, "assets/videos");
+    const uploads = listVideoFiles(UPLOADS_VIDEOS_DIR, "uploads/videos");
     sendJson(res, 200, { videos: [...uploads, ...assets] });
     return;
   }
@@ -672,29 +678,24 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (pathname === "/wallpaper.jpg") {
-    const rootWallpaper = path.join(ROOT_DIR, "wallpaper.jpg");
-    if (fs.existsSync(rootWallpaper)) {
-      serveFileWithRange(req, res, rootWallpaper, false);
-      return;
-    }
-  }
-
-  const staticSubpath = pathname === "/" ? "/index.html" : pathname;
-  const staticPath = safeResolve(PUBLIC_DIR, staticSubpath);
-  if (!staticPath) {
-    res.writeHead(403);
-    res.end("Forbidden");
+  if (pathname === "/data/projects.json") {
+    serveFileWithRange(req, res, PROJECTS_FILE, false);
     return;
   }
 
-  fs.stat(staticPath, (err, stat) => {
-    if (!err && stat.isFile()) {
-      serveFileWithRange(req, res, staticPath, false);
-    } else {
-      serveFileWithRange(req, res, path.join(PUBLIC_DIR, "index.html"), false);
+  const staticSubpath = pathname === "/" ? "/index.html" : pathname;
+  if (STATIC_ROOT_FILES.has(staticSubpath)) {
+    const staticPath = safeResolve(ROOT_DIR, staticSubpath);
+    if (!staticPath) {
+      res.writeHead(403);
+      res.end("Forbidden");
+      return;
     }
-  });
+    serveFileWithRange(req, res, staticPath, false);
+    return;
+  }
+
+  serveFileWithRange(req, res, path.join(ROOT_DIR, "index.html"), false);
 });
 
 server.listen(PORT, HOST, () => {
