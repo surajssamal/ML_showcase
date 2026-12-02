@@ -22,18 +22,6 @@ npm start
 
 Then open: `http://localhost:3000`
 
-### Default Admin Credentials
-
-On first run, `data/admin.json` is initialized with:
-- **Username**: `admin` (override with `ADMIN_USERNAME`)
-- **Password**: `admin123` (override with `ADMIN_PASSWORD`)
-
-You can change the password immediately after logging in using the **Password** button in the top bar, or start with custom credentials:
-
-```bash
-ADMIN_USERNAME=myadmin ADMIN_PASSWORD=strongpassword npm start
-```
-
 ### Optional Environment Variables
 
 - `PORT` — Server port (default: `3000`)
