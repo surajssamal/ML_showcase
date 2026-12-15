@@ -1,5 +1,30 @@
 [
   {
+    "id": "cartpole-game-trained-on-reinforce-algo-d32ee3",
+    "title": "Cartpole game trained on REINFORCE algo",
+    "tagline": "trained on a gtx 1650 whithin 2 minutes",
+    "description": "used pytorch , gymnasion[atari] to train this model , a genral Reinforce(monte carlo ) approach to train it",
+    "videoUrl": "uploads/videos/1797368355957-cartpole-v1-20261216-022410.mp4",
+    "huggingfaceUrl": "",
+    "huggingfaceType": "Model",
+    "info": {
+      "category": "Reinforcement learning",
+      "architecture": "Reinforce (Monte carlo)",
+      "framework": "pytorch + gymnasium",
+      "license": "Apache-2.0",
+      "metrics": "",
+      "status": "Live",
+      "updated": "2026-12-15"
+    },
+    "tags": [
+      "Atari game",
+      "pytorch"
+    ],
+    "highlights": [],
+    "createdAt": "2026-12-15T21:02:04.138Z",
+    "updatedAt": "2026-12-15T21:02:04.139Z"
+  },
+  {
     "id": "some-project-3c1e4f",
     "title": "some project",
     "tagline": "",
