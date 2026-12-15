@@ -13,7 +13,7 @@
       "framework": "pytorch + gymnasium",
       "license": "Apache-2.0",
       "metrics": "",
-      "status": "Live",
+      "status": "Archived",
       "updated": "2026-12-15"
     },
     "tags": [
@@ -22,7 +22,7 @@
     ],
     "highlights": [],
     "createdAt": "2026-12-15T21:02:04.138Z",
-    "updatedAt": "2026-12-15T21:39:00.483Z"
+    "updatedAt": "2026-12-15T21:48:29.082Z"
   },
   {
     "id": "template-vision-project",
