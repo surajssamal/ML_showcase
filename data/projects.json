@@ -5,7 +5,7 @@
     "tagline": "trained on a gtx 1650 whithin 2 minutes",
     "description": "used pytorch , gymnasion[atari] to train this model , a genral Reinforce(monte carlo ) approach to train it",
     "videoUrl": "uploads/videos/1797368355957-cartpole-v1-20261216-022410.mp4",
-    "huggingfaceUrl": "",
+    "huggingfaceUrl": "https://huggingface.co/Suraj2004/cart_pole_in_reinforce",
     "huggingfaceType": "Model",
     "info": {
       "category": "Reinforcement learning",
@@ -22,7 +22,7 @@
     ],
     "highlights": [],
     "createdAt": "2026-12-15T21:02:04.138Z",
-    "updatedAt": "2026-12-15T21:02:04.139Z"
+    "updatedAt": "2026-12-15T21:39:00.483Z"
   },
   {
     "id": "template-vision-project",
